@@ -24,14 +24,14 @@ set -euo pipefail
 #
 # Usage (standalone):
 #   TOKEN_PACKAGE_NAME=... TOKEN_MODULE_NAME=... ... NETWORK=mainnet \
-#   bash scripts/preflight.sh
+#   bash scripts/01_preflight.sh
 #
 # Usage (with output file):
 #   TOKEN_PACKAGE_NAME=... ... NETWORK=mainnet \
-#   bash scripts/preflight.sh --output-file /tmp/preflight.env
+#   bash scripts/01_preflight.sh --output-file /tmp/preflight.env
 #   source /tmp/preflight.env  # Now $TOKEN_DEPLOYER_ADDRESS is available
 
-# Parse --output-file flag
+# Parse --output-file flag (the only option); anything else is an error, so a typo is never silently ignored.
 OUTPUT_FILE=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -62,7 +62,7 @@ done
 echo "=== Preflight Checks ==="
 echo ""
 
-# Check required tools
+# Check required tools: walrus (the image upload), sui (the deployment) and jq (the JSON the CLIs print).
 for tool in walrus sui jq; do
     if ! command -v "$tool" &>/dev/null; then
         echo "ERROR: Required tool '$tool' not found in PATH" >&2
@@ -112,7 +112,7 @@ if [[ "${CLI_VER%.*}" != "$WANT_LINE" ]]; then
     exit 1
 fi
 
-# Check image file exists
+# The image the Walrus upload step will store must exist now, before anything is spent.
 if [[ ! -f "$TOKEN_IMAGE_PATH" ]]; then
     echo "ERROR: TOKEN_IMAGE_PATH '$TOKEN_IMAGE_PATH' does not exist or is not a file" >&2
     exit 1

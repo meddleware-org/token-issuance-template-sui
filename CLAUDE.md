@@ -243,6 +243,32 @@ MyCoin = { local = "../mycoin_coin" }
 - Consumers (`@meddleware/token-issuance-client`) read the bytecode and check `build-info.json` instead of
   compiling.
 
+## Commands
+
+```bash
+sui move build --build-env testnet --lint --warnings-are-errors   # what CI builds
+sui move test --build-env testnet --coverage && sui move coverage summary   # 6 tests; every module must report 100 %
+bash scripts/build-bytecode.sh --check          # the shipped bytecode equals a fresh build (run without --check to refresh bytecode/)
+bash tests/generator.test.sh                    # 67 generator and deployment-script tests
+```
+
+Release: bump `package.json`, push, tag `v<version>`; `npm-publish.yml` re-runs the Move CI on the tagged commit and publishes the template, scripts, bytecode and docs with npm trusted publishing.
+Commit messages: one short line, no body, no trailer.
+
+## Gotchas
+
+- **Three version numbers.** `package.json` (the npm release, currently 1.0.14), `Move.toml` (`version = "1.0.0"`, copied into every generated package) and nothing on chain: this package is never published itself.
+- **Any edit of the Move source moves `bytecode/build-info.json`**, even a comment: it records `sourceSha256`. The module (`token_issuance_template.mv`) is unchanged by comments, so `moduleSha256` stays; run `bash scripts/build-bytecode.sh` and commit both.
+- **The source, `Move.toml`, `templates/*` and `scripts/` are copied into every generated package**, so their comments reach every user. Keep comments generic, never write a capital `X`, letters and another capital `X` in them (the generator treats that shape as a placeholder and fails), and keep lines 1 and 2 of the source and each `const` line exactly as they are (the generator replaces them whole).
+- **The `object_state` block is in two files** (`scripts/deploy_token.sh` and `templates/publish.sh`); `tests/generator.test.sh` fails if they differ. Change both.
+- **`token-issuance-client` embeds this template**: it generates `src/template/*` from the pinned release of this package (its `check:template`), so a source change here needs a release here and a pin bump there.
+- **There is no `mw-audit-gate`**: the package has no npm dependencies; CI runs `npm audit --audit-level=high`.
+
+## Related
+
+- The audit: [`docs/audit/token-issuance-template-sui-audit.md`](docs/audit/token-issuance-template-sui-audit.md); how to propose a change: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Consumers: `token-issuance-client` (pins this package exactly), and the `docs-site` and `dev-site` (which read `docs/onchain/`).
+
 ## Working Rules
 
 ### When Using This Package

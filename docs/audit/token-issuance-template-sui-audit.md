@@ -13,6 +13,9 @@ shell generator and the deployment pipeline (Sui Move + shell).
 - AUDIT_TEMPLATE_TS.md (2026-11-01) — npm-package rows only (B.TS-1/2/3, TS-M7/M8): the package is
   published to npm but ships no TypeScript (applied 2026-10-09; the README applicability matrix lists
   it as partial)
+- **Added 2026-11-26 (Part B documentation pass):** AUDIT_TEMPLATE_DOCS.md (2026-11-20); AUDIT_TEMPLATE_RFC.md (2026-11-19), partial: JSON, SHA-256, SPDX, URL schemes and the Sui coin registry;
+  AUDIT_TEMPLATE_IOP.md (2026-11-19), partial: the generated package as the portable output, versioning, the third-party fetches; AUDIT_TEMPLATE_PRIV.md (2026-11-20), partial: nothing is
+  stored by the package, what a deployment publishes is public.
 
 The first pass (2026-09-28) used the base template and the SUI lens only. Not triggered: SUI_CLIENT (no
 TypeScript client here; the client is `token-issuance-client`, and the shell scripts only call the `sui`
@@ -29,6 +32,22 @@ uses the `walrus` CLI; noted under OPS), AUTH, IMG (no image), SITE.
 - Framework pinned by the committed `Move.lock` (rev `83f11dc8…b059`, unchanged since 1.0.6).
 - Shipped bytecode `bytecode/sui_token_template.mv` (`moduleSha256 96298cca…9630`, 931 bytes,
   toolchain 1.81.0; 1.0.6 and 1.0.7 shipped `41511ed4…e9b7`).
+- *(Current, 2026-11-26, F26: the package, module and witness are `token_issuance_template` (ADR-0004); npm **`1.0.14` is `latest`** (tag `v1.0.14` = `36b2ff4`; four documentation or CI commits since, nothing in
+  the source); the shipped module is `bytecode/token_issuance_template.mv` (`moduleSha256 da2cea81…d667`, toolchain 1.81.0); the tarball is 34 files, 212.1 kB unpacked, 63.3 kB packed. Consumers:
+  `token-issuance-client` pins `1.0.14` exactly, and `docs-site` and `dev-site` depend on `^1.0.14`. No open Dependabot pull request.)*
+
+**Front matter (DOCS, RFC, IOP and PRIV lenses, added 2026-11-26):**
+
+| Field | Value |
+| --- | --- |
+| Documentation status | ledger (workspace `docs/audit/DOCS_LEDGER.tsv`): 43 tracked files, 35 done (26 measured against the thresholds), 8 excluded (the lockfiles, `LICENSE`, the generated on-chain pages), 0 pending, 0 fu (2026-11-26 pass) |
+| Required documents | README, CHANGELOG, SECURITY, CONTRIBUTING (added 2026-11-26), LICENSE (0BSD), CLAUDE.md, AGENTS.md: all present; `templates/` holds the README, CLAUDE.md and AGENTS.md of every generated package |
+| Doc lints | `check-docs.mjs` (workspace) is the gate; the Move compiler has no missing-docs lint, so every `///` is checked there. A documentation pass must leave `moduleSha256` unchanged; `sourceSha256` moves and is refreshed with `scripts/build-bytecode.sh` (CLAUDE.md, Gotchas) |
+| Standards spoken | JSON (RFC 8259) — `bytecode/build-info.json`; SHA-256 (FIPS 180-4) — `sourceSha256` and `moduleSha256`; SPDX licence identifiers — `TOKEN_LICENSE` and the generated `Move.toml`; URL schemes (https and ipfs) — the coin's icon; the Sui coin registry's `Currency`, `MetadataCap` and `finalize_registration` — Sui-specific, not an open standard; semantic versioning — npm; Sigstore / SLSA — as the other packages |
+| Deviations | none |
+| Drafts relied on | none |
+| Data a person can take away | the generated package is a plain directory of source, scripts and documents the operator owns; nothing is held by the package |
+| Personal data | none held. A deployment publishes the coin's metadata, the deployer's and treasury's addresses and the icon (on Walrus) publicly and permanently; none is sent to Meddleware |
 
 **OPS front matter:**
 
@@ -902,6 +921,25 @@ Scope: the changes since the last substantive entry of this audit: 1.0.11 (2026-
 **Severity:** Positive
 **Evidence:** the template compiles and its tests pass; the generated-coin manifest version policy (D49) is unchanged.
 
+### Part B documentation pass (2026-11-26)
+
+Scope: every tracked file read against the workspace's `docs/operations/DOCUMENTATION_STANDARD.md` and annotated (Part B Phase 1, the seventeenth repository, the third of the Move packages); the DOCS, RFC,
+IOP and PRIV lenses applied for the first time. Before and after editing: `sui move build --build-env testnet --lint --warnings-are-errors`, `sui move test --build-env testnet --coverage` (6 passed, module
+coverage 100.00 %), `bash scripts/build-bytecode.sh --check`, the 67 generator tests, shellcheck (the CI commands) and `npm audit --audit-level=high` (exit 0) passed. **The shipped module is byte-identical**
+(`token_issuance_template.mv`, `moduleSha256 da2cea81…d667`, compared with `cmp`); `bytecode/build-info.json` changed in one field, `sourceSha256` (`2f00d373…f974` → `5416dd66…ee76`), because the source gained
+comments, as in 1.0.13. The diff of every other file is comment-only once full-line comments are removed, except the documents. No defect was found in the code.
+
+### F26 — Documentation drift found by the documentation pass
+**Severity:** Low   **Disposition:** RESOLVED (2026-11-26, unreleased)
+**Where:** `scripts/01_preflight.sh`, `scripts/02_upload_image.sh` (usage lines), this audit's header, `README.md`, `CLAUDE.md`.
+**Issue:** (1) the usage lines of the two scripts said `bash scripts/preflight.sh` and `bash scripts/upload_image.sh`, the file names before their numbering; (2) this audit's Package block still named
+`sui_token_template` 1.0.9 and a module hash `96298cca…`, although the package is `token_issuance_template`, npm is 1.0.14 and the module hash is `da2cea81…`; (3) there was no `CONTRIBUTING.md` and no README
+Development section, and CLAUDE.md lacked Commands, Gotchas and Related (the rule that any source edit moves `build-info.json` was in the README's bytecode section only); (4) 26 declarations (7 in the Move
+source, 19 shell functions) had no doc comment, and `Move.toml`, `.gitignore`, `templates/gitignore` and the workflows no header.
+**Impact:** none on the shipped module. The usage lines would fail if copied; the audit's header gave a package and hash that no longer exist.
+**Remediation / evidence:** the facts are checked against npm, `bytecode/build-info.json`, the consumers' manifests and a fresh build; the documents are corrected; every declaration is documented. The comments
+in `Move.toml`, the source, `templates/publish.sh` and `templates/gitignore` are written for the generated packages they are copied into (no placeholder-shaped text; the generator tests pass).
+
 ### Delta notes
 - **A11Y lens:** Move package and template: not triggered.
 - **Supply chain:** published through the tag-gated trusted-publisher workflow with provenance (unchanged); Dependabot configuration present.
@@ -1003,6 +1041,56 @@ The deploy runbook lives in README / `docs/IMPLEMENTATION_GUIDE.md` (`deploy_tok
 by-hand human record. No chain-signing job runs in CI.
 
 ---
+
+### B.DOCS-1 Ledger state
+
+43 tracked files: 35 done (26 measured against the thresholds), 8 excluded (2 lockfiles, licence text, the 5 generated pages under `docs/onchain/`), 0 pending, 0 `fu:` rows (2026-11-26, commit recorded in the ledger). Gate: `node scripts/check-docs.mjs --report token-issuance-template-sui` gives 26 measured, 26 meeting the standard, header 100 %, declaration docs 100 %, comment ratio 0.35, no TODOs, no broken links.
+
+### B.DOCS-2 Commands run
+
+Every command in the README's Development section, CLAUDE.md's Commands section and CONTRIBUTING.md was run on 2026-11-26 and gave what the documents say: the lint-as-error build, `sui move test` (6 passed)
+with `--coverage` and `sui move coverage summary` (100.00 %), `scripts/build-bytecode.sh --check`, `tests/generator.test.sh` (67 passed), shellcheck as CI runs it, `npm audit` (exit 0) and `npm pack --dry-run`
+(34 files).
+
+### B.DOCS-3 Generated documentation
+
+`bytecode/` is generated by `scripts/build-bytecode.sh` and checked by CI. `docs/INTEROP.md` is not present (the package's interface is its generator and its Move ABI, which `docs/onchain/` documents). The
+documents under `templates/` are the sources of the generated packages' own documents: the generator substitutes their placeholders.
+
+### B.RFC-1 Standards inventory
+
+| Interface | Standard (and version) | Role | Where | Conformance evidence | Deviation |
+| --- | --- | --- | --- | --- | --- |
+| Build record | JSON (RFC 8259) | produces | `bytecode/build-info.json` | `build-bytecode.sh --check` | — |
+| Artefact hashes | SHA-256 (FIPS 180-4) | produces | `build-info.json` (`sourceSha256`, `moduleSha256`) | `--check` rebuilds and compares | — |
+| Licence identifier | SPDX licence identifiers | consumes | `03_create_token.sh` (`TOKEN_LICENSE`), the generated `Move.toml` | `tests/generator.test.sh` (licence cases) | `NONE` writes `UNLICENSED` and no LICENSE file |
+| Icon URL | URL syntax (RFC 3986), schemes https and ipfs | consumes | `03_create_token.sh` (`check_text`, the scheme check) | `tests/generator.test.sh` ("rejects a non-https icon") | other schemes are refused |
+| Coin metadata | the Sui coin registry (`Currency`, `MetadataCap`) | produces | `sources/token_issuance_template.move` | the six Move tests | a Sui interface, not an open standard |
+| Release versions | semantic versioning | produces | `package.json` | the tag-version check in `npm-publish.yml` | the generated `Move.toml` is `1.0.0` (D49) |
+| Provenance | Sigstore / SLSA (npm provenance) | consumes | `npm-publish.yml` | `dist.attestations` on npm | — |
+
+### B.IOP-1 Export and exit drill
+
+Not applicable: the package holds no data. Its output, a generated coin package, is a plain directory of Move source, scripts and documents under the operator's chosen licence (0BSD by default); the operator can
+leave this tool and keep building, testing and publishing it with the Sui CLI alone.
+
+### B.IOP-2 Exit register entries
+
+npm (publication), GitHub Actions (CI), the Sui toolchain (the CLI and `suiup`, pinned by sha256 in `move-ci.yml`), the Walrus network and its aggregator (the icon upload; testnet and mainnet addresses are
+in `02_upload_image.sh`), and, only for a licence other than 0BSD without a supplied text, the SPDX licence-list data on raw.githubusercontent.com (the script prints how to supply the text instead). No
+run-time dependency on a Meddleware service.
+
+### B.IOP-3 API stability
+
+The public surface is the generator's environment variables and flags, the scripts' environment, the generated package layout and the shipped bytecode artefact (`exports` in `package.json`). Versioning is
+patch-only until mainnet (workspace policy) except the generated package's own `Move.toml`; a change that moves what a consumer reads is announced in `CHANGELOG.md`, and `token-issuance-client` pins this
+package exactly.
+
+### B.PRIV-1 / B.PRIV-2 / B.PRIV-3 Privacy inventories
+
+Personal data: none held by the package. The scripts read the operator's active Sui address and the treasury address, and print them; nothing leaves the machine except the calls the operator confirms (the
+Walrus upload, the Sui publish and transfers, and optionally the SPDX licence fetch). What a deployment publishes (the coin's name, symbol, description, icon and addresses) is public and permanent, which the
+README and the confirmation prompts say. Nothing is stored in a browser, and there is no analytics or logging. Recorded 2026-11-26.
 
 ## Section C — Test-coverage & hermetic/live split
 
@@ -1132,6 +1220,21 @@ only. Counts at 2026-10-10 (1.0.9, commit `1faa903`): 6 passed; **67 passed, 0 f
 | OPS-M7 | yes (no keys in CI) | — |
 | OPS-M8 | yes (no real-chain CI jobs) | — |
 | OPS-M9 | yes (scripts require the env, never switch it; `chain-identifier` caching documented) | — |
+
+**Lens baselines (DOCS, RFC, IOP, PRIV), first recorded 2026-11-26:**
+
+| ID | Holds? | Evidence |
+| --- | --- | --- |
+| DOCS-M1 | yes (all documents; 0BSD; CHANGELOG with an Unreleased section) | B.DOCS-1 |
+| DOCS-M2 | yes (every file's header and every declaration documented; ledger rows done; module hash unchanged) | `check-docs.mjs --report token-issuance-template-sui` |
+| DOCS-M3 | yes (the source-hash rule, the generated-comment rules and the duplicated block are in CLAUDE.md) | CLAUDE.md |
+| DOCS-M4 | yes (commands run, links resolve, ids exist) | B.DOCS-2 |
+| DOCS-M5 | yes (no TODO, FIXME, XXX or HACK) | `check-docs.mjs` |
+| DOCS-M6 | yes (CLAUDE.md, README and the scripts' usage lines verified against the files, F26; AGENTS.md points to CLAUDE.md) | this pass |
+| DOCS-M7 | yes (no secrets or private data; the treasury address in a usage example is a public example) | inspection |
+| RFC-M1 to RFC-M7 | yes where they apply (B.RFC-1); M5 is the hosts', not a package's | B.RFC-1 |
+| IOP-M3, IOP-M5 | yes (B.IOP-3; no data, no ads, no tracking); IOP-M1, M2, M4, M6, M7: not applicable (no data, no service) | B.IOP-1 to 3 |
+| PRIV-M1 to PRIV-M8 | yes for the package; what a deployment publishes is public and said so | B.PRIV |
 
 ## Implementation suggestions (SHOULD / MAY)
 
@@ -1290,3 +1393,11 @@ only. Counts at 2026-10-10 (1.0.9, commit `1faa903`): 6 passed; **67 passed, 0 f
 - 2026-10-24 — identifier alignment (`docs/architecture/ADR-0004-identifier-alignment.md`): template package/module/witness `token_issuance_template` / `TOKEN_ISSUANCE_TEMPLATE`; bytecode rebuilt (same toolchain and framework rev); 6 Move + 67 generator tests pass. OQ2 implemented: `deploy_token.sh` hands the `MetadataCap` to the recipient with the `TreasuryCap` (and records `TOKEN_METADATA_CAP_OWNER`); README custody text updated.
 - 2026-11-01 — frontend-wave delta review of 1.0.11: read the 10-30 release diff (no source change) and re-ran the gates (see the delta section); recorded F25 as Positive. `**Template:**` dates reconciled to the 2026-11-01 registry with no disposition change.
 - 2026-11-07 — mainnet-readiness sweep (delta; no source change). Ran `sui move test --coverage --build-env testnet` (sui 1.81.0): **6 tests pass, module coverage 100.00%**; `sui move build --build-env testnet --lint --warnings-are-errors` passes (3 suppressed warnings of one lint); shellcheck (container, `-x -P SCRIPTDIR`) is clean on the 5 shell files; the offline script harness passes. `move-ci.yml` now builds with `--lint --warnings-are-errors` and runs the tests with a 100% coverage gate (it previously only ran `sui move test`). Stale "not run" rows corrected (the live S1 run happened on 2026-10-22). OQ2's custody change (the `MetadataCap` goes with the `TreasuryCap` to the recipient) is implemented in `scripts/deploy_token.sh` and the README since the 1.0.11 rename commit `bec5969` — the entry of 2026-10-22 saying it lands "in the next release" is history. OQ7 stays a product choice. External review of the template and of `@meddleware/move-bytecode-template` (FU-0020) and the mainnet `deploy_token.sh` run (FU-0011) are registered.
+- 2026-11-26 — Part B documentation pass and first application of the DOCS, RFC, IOP and PRIV lenses (above, "Part B documentation pass"). Baseline before editing: the lint-as-error build, 6 tests with
+  coverage 100.00 %, `build-bytecode.sh --check`, the 67 generator tests, shellcheck as CI runs it and `npm audit`; the module saved for comparison. Every tracked file annotated to the documentation standard
+  (headers; a doc comment on every declaration; a reason beside each statement group; comments in the files that are copied into generated packages written for those packages); `CONTRIBUTING.md` added; README
+  Development section; CLAUDE.md Commands, Gotchas and Related. Found and fixed **F26** (documentation drift). The module is byte-identical and only `sourceSha256` moved in `build-info.json`. Re-run after
+  editing: the same commands, all passing. Verified live: npm `1.0.14` latest, tag `v1.0.14` = `36b2ff4` with four documentation or CI commits since, consumers read from their manifests, no open Dependabot
+  pull request. No defect found in the code. Counts: F1 to F26.
+- [x] 2026-11-26: Template line cites DOCS, RFC, IOP and PRIV with their registry dates; their front-matter fields, Section B subsections and MUST rows added; F26 recorded in the findings and the log; the Package block's stale
+  names, versions and hash are current (below).

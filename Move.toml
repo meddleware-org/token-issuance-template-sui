@@ -1,9 +1,17 @@
+# The Move package manifest. The generator (scripts/03_create_token.sh) copies this file into every generated coin package, replacing the package name and the licence,
+# so the comments here are written for the generated package too. Build and test with `sui move build` and `sui move test`.
 [package]
+# The Move language edition: 2024.
 edition = "2024"
+# The package name (an identifier); the module inside it is named after the coin.
 name = "token_issuance_template"
+# The Move package version, not the npm release of the template.
 version = "1.0.0"
+# The package's licence (an SPDX identifier); the generator sets it from TOKEN_LICENSE.
 license = "0BSD"
 
+# The Sui framework is an implicit dependency, pinned by Move.lock.
 
 [addresses]
+# `0x0` is the placeholder address of a package that is not published yet; publishing gives it its real address.
 token_issuance_template = "0x0"

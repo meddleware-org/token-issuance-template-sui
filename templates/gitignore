@@ -1,3 +1,6 @@
+# Files this package never tracks: build output, local env files (the deployment records written by scripts/publish.sh), the Sui client's keys and config,
+# editor files and ephemeral publication files. The generator copies this file into every generated package as `.gitignore`.
+
 # Sui build artefacts
 build/
 

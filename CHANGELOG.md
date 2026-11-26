@@ -3,6 +3,13 @@
 All notable changes to `@meddleware/token-issuance-template-sui` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Documentation: every file is annotated line by line and has a header (every declaration of the Move source and of the scripts has a doc comment); `CONTRIBUTING.md` added; README Development section; CLAUDE.md Commands, Gotchas and Related; the scripts' usage lines name `01_preflight.sh` and `02_upload_image.sh` (they named the files before their numbering).
+- The shipped bytecode is unchanged (same module hash); only the recorded source hash moved, because the source gained comments.
+
 ## [1.0.14] - 2026-11-08
 
 ### Fixed

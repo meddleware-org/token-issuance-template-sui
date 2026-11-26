@@ -1,3 +1,5 @@
+# Move CI: the Move build with lints as errors, the Move tests with a 100 % coverage gate, a check that the shipped bytecode equals a fresh build, shellcheck, the
+# generator's behaviour tests and an npm audit. It runs on every push to main and every pull request, and the release workflow (npm-publish.yml) calls it on the tagged commit.
 name: Move CI
 
 on:
@@ -8,20 +10,25 @@ on:
   # The release workflow runs the same checks on the tagged commit.
   workflow_call:
 
+# Read-only: CI needs nothing but the checkout.
 permissions:
   contents: read
 
+# No tool may phone home from CI (the fleet's privacy rule).
 env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  # Build and test the Move package with the pinned Sui CLI.
   test:
     name: Move tests
     runs-on: ubuntu-latest
 
     steps:
+      # Actions are pinned by full commit SHA with the version in a comment (D12).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # suiup is the Sui toolchain installer. Its release archive is verified against a pinned SHA-256 before it is unpacked.
       - name: Install suiup
         run: |
           curl -fsSLo /tmp/suiup.tgz "https://github.com/MystenLabs/suiup/releases/download/v0.0.14/suiup-Linux-musl-x86_64.tar.gz"
@@ -29,26 +36,31 @@ jobs:
           mkdir -p "$HOME/.local/bin" && tar -xzf /tmp/suiup.tgz -C "$HOME/.local/bin" suiup
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      # The exact CLI version, so the build and the tests do not move under the package.
       - name: Install Sui CLI (testnet channel)
         run: |
           suiup install sui@testnet-v1.81.0
           suiup switch sui@testnet-v1.81.0
 
+      # Fails if the installed binary is not the one whose checksum is pinned here.
       - name: Verify Sui version and binary checksum
         run: |
           sui --version
           # The release asset suiup downloads is not checksum-verified by suiup itself: pin the binary.
           echo "c86c0481a44174dfa17af89e71292d6fba5df267c66722ae6797e8793a22f7f1  $(command -v sui)" | sha256sum -c -
 
+      # bytecode/build-info.json is the one record of the toolchain: the scripts, the shipped artefact and CI must agree on its major.minor.
       - name: The CLI line the scripts demand is the one the bytecode was built with
         run: |
           want=$(jq -r '.toolchainVersion' bytecode/build-info.json)
           have=$(sui --version | awk '{print $2}' | cut -d- -f1)
           [ "${want%.*}" = "${have%.*}" ] || { echo "build-info.json says $want, CI runs $have"; exit 1; }
 
+      # The Move linter is on and any warning fails the build.
       - name: Build (lints on, warnings are errors)
         run: sui move build --build-env testnet --lint --warnings-are-errors
 
+      # The tests run with coverage, and the job fails if any module's coverage is below 100 %.
       - name: Test with coverage (every module at 100%)
         run: |
           sui move test --build-env testnet --coverage
@@ -60,6 +72,7 @@ jobs:
       - name: Shipped bytecode matches a fresh build
         run: bash scripts/build-bytecode.sh --check
 
+  # The deployment, generator and publish-template scripts are shell that moves real assets, so they are linted on every push.
   shellcheck:
     name: shellcheck (ops scripts)
     runs-on: ubuntu-latest
@@ -69,6 +82,7 @@ jobs:
       - name: shellcheck
         run: shellcheck -x -P SCRIPTDIR scripts/*.sh templates/*.sh && shellcheck -S warning tests/*.sh
 
+  # The generator's behaviour, offline, against a stub `sui` and `walrus`.
   generator:
     name: Generator behaviour tests
     runs-on: ubuntu-latest
@@ -79,6 +93,7 @@ jobs:
       - name: tests/generator.test.sh
         run: bash tests/generator.test.sh
 
+  # The npm manifest has no dependencies today; the gate is for the first one that ever appears.
   npm-audit:
     name: npm audit (high)
     runs-on: ubuntu-latest

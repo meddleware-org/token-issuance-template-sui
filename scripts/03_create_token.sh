@@ -62,9 +62,10 @@ set -euo pipefail
 : "${TOKEN_DECIMALS?TOKEN_DECIMALS must be set}"
 : "${TOKEN_ICON_URL?TOKEN_ICON_URL must be set}"
 
+# fail <message...>: print an error on stderr and stop. Every validation below uses it, before anything is written.
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
-# Parse --output-dir flag
+# Parse --output-dir flag (the only option); anything else is an error.
 OUTPUT_DIR=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -98,6 +99,7 @@ fi
 # ─────────────────────────────────────────────────────────────────────────────
 MOVE_RESERVED=" abort acquires as break const continue copy else entry enum false for friend fun has if in invariant let loop macro match module move mut native package phantom public return script spec struct true type use while key store drop "
 
+# check_identifier <label> <value>: a Move identifier of 1 to 64 characters (lowercase letters, digits and underscores, starting with a letter) that is not a reserved word.
 check_identifier() { # <label> <value>
     local label="$1" v="$2"
     [[ ${#v} -ge 1 && ${#v} -le 64 ]] || fail "Invalid $label: 1-64 characters."
@@ -106,6 +108,7 @@ check_identifier() { # <label> <value>
 }
 
 # Printable ASCII only, without the double quote and backslash (safe inside a Move b"..." literal).
+# check_text <label> <value> <max> <required 0|1>: printable ASCII only, at most <max> characters, and non-blank when <required> is 1.
 check_text() { # <label> <value> <max> <required 0|1>
     local label="$1" v="$2" max="$3" required="$4"
     if [[ "$required" == "1" && -z "${v//[[:space:]]/}" ]]; then fail "Invalid $label: required."; fi

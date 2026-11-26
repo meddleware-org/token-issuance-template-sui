@@ -28,10 +28,12 @@ PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # ─ Utility functions (inlined; no external common.sh in standalone packages) ─
 
+# log <message...>: a UTC-timestamped line on stderr, so stdout stays free for the --output-env lines.
 log() {
 	echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
 }
 
+# require_env <NAME>: stop with an error if the environment variable NAME is unset or empty.
 require_env() {
 	local var_name=$1
 	if [[ -z "${!var_name:-}" ]]; then
@@ -40,6 +42,7 @@ require_env() {
 	fi
 }
 
+# load_env <network>: source the git-ignored .env.<network> record (creating it empty on the first run), so ids saved by an earlier run are available again.
 load_env() {
 	local env_file="$PKG_DIR/.env.$1"
 	[[ -f "$env_file" ]] || { touch "$env_file"; log "Created empty .env.$1"; }
@@ -49,6 +52,7 @@ load_env() {
 	set -u
 }
 
+# save_env <network> <KEY> <value>: set KEY in .env.<network>, replacing an earlier value, as soon as the id exists, so a failed run can be resumed.
 save_env() {
 	local network=$1 key=$2 value=$3
 	local env_file="$PKG_DIR/.env.${network}"
@@ -61,6 +65,7 @@ save_env() {
 	log "Saved ${key}=${value} to .env.${network}"
 }
 
+# get_published_at <json>: the package id of the single `published` entry in the publish output.
 get_published_at() {
 	echo "$1" | jq -r '.objectChanges[] | select(.type == "published") | .packageId'
 }
@@ -244,6 +249,7 @@ read_cap_state() {
 	fi
 }
 
+# burn_upgrade_cap: call `package::make_immutable` with the UpgradeCap and verify that the cap is gone afterwards. Irreversible.
 burn_upgrade_cap() {
 	log "Making XPACKAGENAMEX package immutable (this is IRREVERSIBLE)..."
 	run_json sui client call \

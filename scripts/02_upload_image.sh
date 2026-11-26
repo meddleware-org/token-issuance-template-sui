@@ -15,14 +15,14 @@ set -euo pipefail
 #
 # Usage (standalone):
 #   NETWORK=mainnet TOKEN_IMAGE_PATH=assets/img/icon.png \
-#   bash scripts/upload_image.sh
+#   bash scripts/02_upload_image.sh
 #
 # Usage (with output file):
 #   NETWORK=mainnet TOKEN_IMAGE_PATH=assets/img/icon.png \
-#   bash scripts/upload_image.sh --output-file /tmp/walrus.env
+#   bash scripts/02_upload_image.sh --output-file /tmp/walrus.env
 #   source /tmp/walrus.env  # Now $BLOB_URL, $BLOB_ID, $BLOB_OBJECT_ID are available
 
-# Parse --output-file flag
+# Parse --output-file flag (the only option); anything else is an error, so a typo is never silently ignored.
 OUTPUT_FILE=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -114,7 +114,7 @@ echo ""
 read -rp "Press Enter to continue, or Ctrl-C to abort: "
 echo ""
 
-# Write output file if requested
+# Write output file if requested: single-quoted assignments the caller can `source` (the ids contain no quotes).
 if [[ -n "$OUTPUT_FILE" ]]; then
     cat > "$OUTPUT_FILE" <<EOF
 BLOB_ID='$BLOB_ID'

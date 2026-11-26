@@ -5,17 +5,23 @@
 #   - the UpgradeCap burn reporting of the generated publish.sh and of scripts/deploy_token.sh, run against a
 #     stub `sui` / `walrus` on PATH that answers "found", "not found" and "transient failure".
 #   bash tests/generator.test.sh
+# No `-e`: a failing command is a test result to count, not a reason to stop; `-u` and `pipefail` still catch typos and broken pipes.
 set -uo pipefail
 
+# The repository root (the parent of tests/), and the generator under test.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GEN="$HERE/scripts/03_create_token.sh"
+# A scratch directory for every generated package and stub; removed on exit.
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 RESULTS="$WORK/results"; : > "$RESULTS"   # the cases run in subshells, so they report through a file
 
+# ok <name>: record and print a passed check.
 ok()   { echo ok >> "$RESULTS"; echo "ok    $1"; }
+# bad <name> [<detail>]: record and print a failed check, with the detail indented under it.
 bad()  { echo FAIL >> "$RESULTS"; echo "FAIL  $1" >&2; if [[ -n "${2:-}" ]]; then echo "$2" | sed 's/^/        /' >&2; fi; }
 
+# base_env: a valid configuration in the environment (and none of the optional policy or licence variables), so a case changes one thing at a time.
 base_env() {
   export TOKEN_PACKAGE_NAME="my_token" TOKEN_MODULE_NAME="mytoken" TOKEN_STRUCT_NAME="MYTOKEN"
   export TOKEN_SYMBOL="MTK" TOKEN_NAME="My Token" TOKEN_DESCRIPTION="A friendly token"
@@ -24,9 +30,10 @@ base_env() {
   unset TOKEN_INITIAL_SUPPLY TOKEN_SUPPLY_POLICY TOKEN_METADATA_POLICY TOKEN_LICENSE TOKEN_LICENSE_TEXT_FILE TOKEN_LICENSE_NAME TOKEN_COPYRIGHT_HOLDER FORCE_OUTPUT_DIR
 }
 
-# run <dir> -> exit code in $RC, output in $OUT
+# run <dir>: run the generator into <dir>; exit code in $RC, output in $OUT.
 run() { OUT="$(bash "$GEN" --output-dir "$1" 2>&1)"; RC=$?; }
 
+# tree_hash <dir>: one hash over the names and contents of every file under <dir>, to prove a directory is byte-identical.
 tree_hash() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum); }
 
 # ── a normal run ───────────────────────────────────────────────────────────────────
@@ -167,6 +174,7 @@ tree_hash() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum 
 #   transient  a connection error (exit 1)         gone-other a not-found error for ANOTHER object (exit 1)
 #   empty      exit 0 with no objectId in the output
 STUB_BIN="$WORK/bin"; mkdir -p "$STUB_BIN"
+# hex64 <digit>: 64 copies of one hex digit, to make a fixed object id.
 hex64() { head -c 64 /dev/zero | tr '\0' "$1"; }   # 64 copies of one hex digit
 STUB_PKG="0x$(hex64 a)"; STUB_CAP="0x$(hex64 c)"; STUB_TREASURY="0x$(hex64 1)"
 cat > "$STUB_BIN/sui" <<'STUB'
@@ -224,7 +232,7 @@ echo '{"newlyCreated":{"blobObject":{"blobId":"BLOBID1"},"object":"0xb10b"}}'
 STUB
 chmod +x "$STUB_BIN/sui" "$STUB_BIN/walrus"
 
-# stub_env <case> — a fresh stub state directory and the variables the stub reads
+# stub_env <case>: a fresh stub state directory and the variables the stub reads
 stub_env() {
   export STUB_STATE="$WORK/state-$1"; rm -rf "$STUB_STATE"; mkdir -p "$STUB_STATE"
   export STUB_PKG STUB_CAP STUB_TREASURY STUB_MODULE=mytoken STUB_STRUCT=MYTOKEN
@@ -234,7 +242,9 @@ stub_env() {
 
 # ── the not-found rule (object_state) ───────────────────────────────────────────────────
 # Both scripts carry the same block; extract it from each and run it against the stub.
+# extract_state_fn <file>: the object_state block between its BEGIN and END markers.
 extract_state_fn() { sed -n '/^# BEGIN object_state/,/^# END object_state/p' "$1"; }
+# norm: strip indentation and the BEGIN line (which names the other file), so the two copies of the block compare equal.
 norm() { sed 's/^[[:space:]]*//' | grep -v '^# BEGIN object_state'; }   # the BEGIN lines name the other file
 if [[ "$(extract_state_fn "$HERE/scripts/deploy_token.sh" | norm)" == "$(extract_state_fn "$HERE/templates/publish.sh" | norm)" \
       && -n "$(extract_state_fn "$HERE/templates/publish.sh")" ]]; then
@@ -248,6 +258,7 @@ fi
     name="$(basename "$src")"
     # shellcheck disable=SC1090
     source <(extract_state_fn "$src")
+    # check <mode> <expected> <label>: set the stub's lookup to <mode> and require object_state to answer <expected>.
     check() { # <mode> <expected> <label>
       export STUB_CAP_LOOKUP="$1"; got="$(object_state "$STUB_CAP" 2>/dev/null)"
       [[ "$got" == "$2" ]] && ok "$name: $3 -> $2" || bad "$name: $3" "expected $2, got '$got'"
@@ -263,7 +274,7 @@ fi
 ) || true
 
 # ── generated publish.sh: the immutability claim ────────────────────────────────────────
-# gen_pkg <dir> — a generated package with a recorded publish (an .env file as a first run would leave it)
+# gen_pkg <dir>: a generated package with a recorded publish (an .env file as a first run would leave it)
 gen_pkg() {
   base_env; bash "$GEN" --output-dir "$1" >/dev/null 2>&1
   cat > "$1/.env.testnet" <<ENV
@@ -275,6 +286,7 @@ MYTOKEN_ICON_URL=https://example.com/i.png
 MYTOKEN_ICON_URL_SET=https://example.com/i.png
 ENV
 }
+# pub <dir> [args...]: run the generated publish.sh against the stub, answering its interactive prompt with $PUB_ANSWER; exit code in $RC, output in $OUT.
 pub() { # <dir> <args…> — run the generated publish.sh, answering the interactive prompt with PUB_ANSWER; OUT/RC
   local d=$1; shift; OUT="$(printf '%s\n' "${PUB_ANSWER:-no}" | bash "$d/scripts/publish.sh" testnet "$@" 2>&1)"; RC=$?
 }

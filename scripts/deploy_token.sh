@@ -183,6 +183,7 @@ if [[ -s "$ENV_RECORD" ]] && grep -q '^TOKEN_PACKAGE_ID=' "$ENV_RECORD"; then
     echo "       or move that record away if a new coin is really intended." >&2
     exit 1
 fi
+# record <KEY> <value>: set KEY in the deployment record (a git-ignored .env file), replacing an earlier value, so a re-run resumes instead of publishing twice.
 record() { # <KEY> <value> — set KEY in the record
     if [[ -f "$ENV_RECORD" ]] && grep -q "^$1=" "$ENV_RECORD"; then
         sed -i "s|^$1=.*|$1=$2|" "$ENV_RECORD"
@@ -201,6 +202,7 @@ if [[ -z "$PACKAGE_ID" || "$PACKAGE_ID" == "null" ]]; then
     exit 1
 fi
 COIN_TYPE="${PACKAGE_ID}::${TOKEN_MODULE_NAME}::${TOKEN_STRUCT_NAME}"
+# created_id <exact objectType>: the id of the single created object of exactly that type in the publish output (empty if there is not exactly one).
 created_id() { # <exact objectType>
     echo "$PUBLISH_OUTPUT" | jq -r --arg t "$1" \
         '[.objectChanges[] | select(.type == "created" and .objectType == $t) | .objectId] | if length == 1 then .[0] else "" end'

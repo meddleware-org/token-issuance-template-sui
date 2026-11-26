@@ -1,3 +1,5 @@
+# Files this repository never tracks: build output, filled-in script env files, the Sui client's keys and config, and editor files.
+
 # Sui build artefacts
 build/
 
@@ -18,5 +20,7 @@ client.yaml
 .idea/
 *.swp
 *.swo
+
+# The coverage map `sui move test --coverage` writes, and the test tracer's output.
 .coverage_map.mvcov
 traces/

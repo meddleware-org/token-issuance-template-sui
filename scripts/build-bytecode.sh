@@ -25,6 +25,7 @@ case "${1:-}" in
   *) echo "Usage: $0 [--check]" >&2; exit 2 ;;
 esac
 
+# The build needs the Sui CLI (bytecode/build-info.json records which release built the shipped module).
 command -v sui >/dev/null || { echo "ERROR: the sui CLI is required" >&2; exit 1; }
 cd "$ROOT"
 rm -rf build
@@ -33,6 +34,7 @@ MV="build/token_issuance_template/bytecode_modules/token_issuance_template.mv"
 [ "$(head -c 4 "$MV" | od -An -tx1 | tr -d ' \n')" = "a11ceb0b" ] \
   || { echo "ERROR: $MV is not publishable Move bytecode (magic)" >&2; exit 1; }
 
+# sha <file>: the file's SHA-256 as 64 hex digits.
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 FRAMEWORK_REV="$(awk -F'rev = "' '/^\[pinned\.testnet\.Sui\]/{f=1} f && /rev = /{split($2,a,"\""); print a[1]; exit}' Move.lock)"
 INFO="$(printf '{\n  "toolchainVersion": "%s",\n  "buildEnv": "testnet",\n  "frameworkRev": "%s",\n  "sourceSha256": "%s",\n  "moduleSha256": "%s"\n}\n' \

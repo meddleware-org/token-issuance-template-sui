@@ -605,6 +605,23 @@ After deployment, verify on-chain:
 
 ---
 
+## Development
+
+The checks CI runs on every push (`.github/workflows/move-ci.yml`), with the Sui CLI pinned to 1.81.0 there:
+
+```bash
+sui move build --build-env testnet --lint --warnings-are-errors   # the template, with the Move linter on; a warning fails it
+sui move test --build-env testnet --coverage                       # 6 inline unit tests; CI requires every module at 100 % coverage
+sui move coverage summary                                          # the coverage figures the gate reads
+bash scripts/build-bytecode.sh --check                             # the shipped bytecode must equal a fresh build
+bash tests/generator.test.sh                                       # 67 behaviour tests of the generator and the deployment scripts (stub `sui` and `walrus`)
+shellcheck -x -P SCRIPTDIR scripts/*.sh templates/*.sh && shellcheck -S warning tests/*.sh
+npm audit --audit-level=high
+```
+
+After **any** edit of `sources/token_issuance_template.move`, comments included, run `bash scripts/build-bytecode.sh` and commit `bytecode/`: `build-info.json` records the source's SHA-256 (the module itself does not change
+when only comments do). How to propose a change: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Troubleshooting
 
 ### "TOKEN_IMAGE_PATH does not exist"

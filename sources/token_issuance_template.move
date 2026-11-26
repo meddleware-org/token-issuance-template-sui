@@ -70,9 +70,13 @@ use sui::coin_registry;
 /// deduplicated into a single pool entry by the Move compiler, which would make
 /// them impossible to patch independently.
 const DECIMALS: u8 = 9;
+/// The coin's ticker symbol, as wallets show it. Permanently immutable.
 const SYMBOL: vector<u8> = b"TEMPLATE_SYMBOL";
+/// The coin's display name. It can be changed later only while the `MetadataCap` exists (`FROZEN_METADATA` off).
 const NAME: vector<u8> = b"TEMPLATE_NAME";
+/// The coin's description, shown in wallets and explorers. Changeable only while the `MetadataCap` exists.
 const DESCRIPTION: vector<u8> = b"TEMPLATE_DESCRIPTION";
+/// The icon's URL (an https or ipfs address). Changeable only while the `MetadataCap` exists.
 const ICON_URL: vector<u8> = b"TEMPLATE_ICON_URL";
 
 /// Supply and metadata policy, patched the same way. `INITIAL_SUPPLY` is in raw units (the whole-token
@@ -112,6 +116,7 @@ fun init_with(
     frozen_metadata: bool,
     ctx: &mut TxContext,
 ) {
+    // Step 1: the registry builds the pending `Currency` (the builder) and returns the `TreasuryCap`; decimals and symbol are fixed from here.
     let (mut builder, mut treasury_cap) = coin_registry::new_currency_with_otw(
         witness,
         DECIMALS,
@@ -122,6 +127,7 @@ fun init_with(
         ctx,
     );
 
+    // Step 2: mint the initial supply to the publisher (nothing is minted when it is 0).
     if (initial_supply > 0) {
         transfer::public_transfer(treasury_cap.mint(initial_supply, ctx), ctx.sender());
     };
@@ -133,6 +139,7 @@ fun init_with(
         transfer::public_transfer(treasury_cap, ctx.sender());
     };
 
+    // Step 4: either delete the `MetadataCap` (the metadata can never change) or keep it for the publisher. `finalize` hands the pending `Currency` to the registry either way.
     if (frozen_metadata) {
         builder.finalize_and_delete_metadata_cap(ctx);
     } else {
@@ -156,13 +163,16 @@ public fun test_init(ctx: &mut TxContext) {
 }
 
 #[test_only]
+/// `init_with` with the witness built here, so a test can choose the policy.
 fun test_init_with(initial_supply: u64, fixed_supply: bool, frozen_metadata: bool, ctx: &mut TxContext) {
     init_with(TOKEN_ISSUANCE_TEMPLATE {}, initial_supply, fixed_supply, frozen_metadata, ctx);
 }
 
 #[test_only]
+/// The publisher in every test scenario.
 const ADMIN: address = @0xAD;
 #[test_only]
+/// The address `init` sends the pending `Currency` to: the coin registry.
 const REGISTRY: address = @0xc;
 
 #[test]
@@ -176,6 +186,7 @@ fun constants_are_applied() {
     let mut s = test_scenario::begin(ADMIN);
     test_init(s.ctx());
     s.next_tx(ADMIN);
+    // The caps and the coin exist for the publisher exactly when the constants say they should.
     assert!(test_scenario::has_most_recent_for_sender<TreasuryCap<TOKEN_ISSUANCE_TEMPLATE>>(&s) == !FIXED_SUPPLY);
     assert!(test_scenario::has_most_recent_for_sender<MetadataCap<TOKEN_ISSUANCE_TEMPLATE>>(&s) == !FROZEN_METADATA);
     assert!(test_scenario::has_most_recent_for_sender<Coin<TOKEN_ISSUANCE_TEMPLATE>>(&s) == (INITIAL_SUPPLY > 0));
@@ -184,6 +195,7 @@ fun constants_are_applied() {
         assert!(coin.value() == INITIAL_SUPPLY);
         s.return_to_sender(coin);
     };
+    // The registry's pending `Currency` records both policies.
     let currency = s.take_from_address<Currency<TOKEN_ISSUANCE_TEMPLATE>>(REGISTRY);
     assert!(currency.is_supply_fixed() == FIXED_SUPPLY);
     assert!(currency.is_metadata_cap_deleted() == FROZEN_METADATA);
