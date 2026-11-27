@@ -264,6 +264,10 @@ Commit messages: one short line, no body, no trailer.
 - **`token-issuance-client` embeds this template**: it generates `src/template/*` from the pinned release of this package (its `check:template`), so a source change here needs a release here and a pin bump there.
 - **There is no `mw-audit-gate`**: the package has no npm dependencies; CI runs `npm audit --audit-level=high`.
 
+## Documentation rules (workspace documentation standard, D144)
+
+Every module, struct, function, constant and error code has a `///` doc comment, and line comments say why. `node scripts/check-docs.mjs --report token-issuance-template-sui` (in the workspace repository) is the gate. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Related
 
 - The audit: [`docs/audit/token-issuance-template-sui-audit.md`](docs/audit/token-issuance-template-sui-audit.md); how to propose a change: [`CONTRIBUTING.md`](CONTRIBUTING.md).
