@@ -309,7 +309,7 @@ VITE_COIN_TYPE=0x<MAINNET_PACKAGE_ID>::mytoken::MYTOKEN
 Deploy any downstream packages and frontend that consume the coin type:
 
 ```bash
-cd <downstream_package> && sui move build && sui client publish --gas-budget 500000000
+cd <downstream_package> && sui move build && sui client publish --gas-budget 1500000000
 cd <your-frontend> && yarn build
 ```
 
