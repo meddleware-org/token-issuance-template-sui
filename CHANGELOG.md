@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- CI and the documentation move to Sui CLI 1.85.2 (`config/toolchain.env` in the workspace is the one source), and CI also builds against the mainnet framework (`--build-env mainnet`). `use sui::coin::TreasuryCap` is now `#[test_only]` (Sui 1.85 flags it unused: only the tests name the type). The compiled module is byte-identical (`moduleSha256` da2cea81…); `bytecode/build-info.json` records toolchain 1.85.2 and the new source hash.
+- CI and the documentation move to Sui CLI 1.85.2 (`config/toolchain.env` in the workspace is the one source), and CI also builds against the mainnet framework (`--build-env mainnet`). `use sui::coin::TreasuryCap` is now `#[test_only]` (Sui 1.85 flags it unused: only the tests name the type). The compiled module is byte-identical (`moduleSha256` da2cea81…); `bytecode/build-info.json` records toolchain 1.85.2 and the new source hash. `Move.lock` stays testnet-only: the generator substitutes the root package's pin, and a `[pinned.mainnet.…]` entry makes it refuse (so the mainnet CI build never commits its lock).
 
 ## [1.0.15] - 2026-11-27
 
