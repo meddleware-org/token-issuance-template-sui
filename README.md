@@ -607,7 +607,7 @@ After deployment, verify on-chain:
 
 ## Development
 
-The checks CI runs on every push (`.github/workflows/move-ci.yml`), with the Sui CLI pinned to 1.81.0 there:
+The checks CI runs on every push (`.github/workflows/move-ci.yml`), with the Sui CLI pinned to 1.85.2 there:
 
 ```bash
 sui move build --build-env testnet --lint --warnings-are-errors   # the template, with the Move linter on; a warning fails it

@@ -1,7 +1,7 @@
 {
-  "toolchainVersion": "1.81.0",
+  "toolchainVersion": "1.85.2",
   "buildEnv": "testnet",
   "frameworkRev": "83f11dc85d5695a57894329b005b78d75f9bb059",
-  "sourceSha256": "5416dd6605d5cea3ace83e95d509d5db8d53a422801ede1c562013286aabee76",
+  "sourceSha256": "0e07fa68727f01364bc14e4c538a568ab2f386cb5a76fe1f2b16ec356ec2979b",
   "moduleSha256": "da2cea816e4e3393c18bff7ebeaeee6de51972b8bccf95b8d65351386b41d667"
 }

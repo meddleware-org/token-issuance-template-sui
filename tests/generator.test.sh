@@ -181,7 +181,7 @@ cat > "$STUB_BIN/sui" <<'STUB'
 #!/usr/bin/env bash
 state="${STUB_STATE:?}"; echo "$*" >> "$state/calls"
 case "$1 ${2:-}" in
-  "--version "*) echo "sui 1.81.0-stub"; exit 0 ;;
+  "--version "*) echo "sui 1.85.2-stub"; exit 0 ;;
   "client active-env") echo "${STUB_ENV:-testnet}"; exit 0 ;;
   "client active-address") echo "$STUB_TREASURY"; exit 0 ;;
   "client chain-identifier") echo "4c78adac"; exit 0 ;;

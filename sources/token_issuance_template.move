@@ -50,9 +50,8 @@
 /// independent of the supply and metadata policies.
 module token_issuance_template::token_issuance_template;
 
-use sui::coin::TreasuryCap;
 #[test_only]
-use sui::coin::Coin;
+use sui::coin::{Coin, TreasuryCap}; // only the tests name these types (the module itself never does: Sui 1.85 flags an unused import)
 #[test_only]
 use sui::coin_registry::{Currency, MetadataCap};
 use sui::coin_registry;
