@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Spelling (D117, FU-0064): The package `author` reads `Meddleware` (it read `MeddleWare`).
+
 ## [1.0.16] - 2026-12-06
 
 ### Changed

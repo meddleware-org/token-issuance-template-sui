@@ -257,7 +257,7 @@ Commit messages: one short line, no body, no trailer.
 
 ## Gotchas
 
-- **Three version numbers.** `package.json` (the npm release, currently 1.0.14), `Move.toml` (`version = "1.0.0"`, copied into every generated package) and nothing on chain: this package is never published itself.
+- **Three version numbers.** `package.json` (the npm release), `Move.toml` (`version = "1.0.0"`, copied into every generated package) and nothing on chain: this package is never published itself.
 - **Any edit of the Move source moves `bytecode/build-info.json`**, even a comment: it records `sourceSha256`. The module (`token_issuance_template.mv`) is unchanged by comments, so `moduleSha256` stays; run `bash scripts/build-bytecode.sh` and commit both.
 - **The source, `Move.toml`, `templates/*` and `scripts/` are copied into every generated package**, so their comments reach every user. Keep comments generic, never write a capital `X`, letters and another capital `X` in them (the generator treats that shape as a placeholder and fails), and keep lines 1 and 2 of the source and each `const` line exactly as they are (the generator replaces them whole).
 - **The `object_state` block is in two files** (`scripts/deploy_token.sh` and `templates/publish.sh`); `tests/generator.test.sh` fails if they differ. Change both.
